@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مولد التمارين وحلولها بالذكاء الاصطناعي</title>
+<style>
+:root{--ink:#1b2a4a;--grid:#d9e2ee;--bg:#f4f7fb;--red:#c93a52;--green:#1f7a5a;--card:#fff}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Noto Naskh Arabic",Tahoma,"Segoe UI",serif;color:var(--ink);background:var(--bg);
+background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px;line-height:1.9;font-size:18px}
+header{padding:22px 16px 10px;max-width:860px;margin:auto}
+h1{margin:0;font-size:30px}
+header p{margin:4px 0 0;opacity:.75}
+.panel,.ex{max-width:860px;margin:12px auto;background:var(--card);border:2px solid var(--ink);border-radius:6px;padding:14px 16px}
+.panel{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:end}
+.panel .wide{grid-column:1/-1}
+.panel small{display:block;font-size:13px;opacity:.75;line-height:1.5}
+label{display:block;font-size:15px;font-weight:700}
+select,input{width:100%;font:inherit;padding:6px 8px;border:2px solid var(--ink);border-radius:4px;background:#fff;color:var(--ink)}
+button{font:inherit;font-weight:700;padding:8px 14px;border:2px solid var(--ink);border-radius:4px;background:var(--ink);color:#fff;cursor:pointer}
+button.alt{background:#fff;color:var(--ink)}
+button:disabled{opacity:.6;cursor:wait}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.bar{max-width:860px;margin:auto;padding:0 16px;display:flex;gap:8px;flex-wrap:wrap}
+.ex{border-right:8px solid var(--red)}
+.ex h3{margin:0 0 6px;font-size:17px;color:var(--red)}
+.q{font-size:20px}
+.sol{margin-top:10px;border-top:2px dashed var(--green);padding-top:8px;color:var(--green);display:none}
+.show .sol{display:block}
+.sol div{margin:2px 0}
+.ans{font-weight:700;color:var(--ink);background:#e3f4ec;display:inline-block;padding:2px 10px;border-radius:4px;margin-top:4px}
+.empty{text-align:center;opacity:.7}
+.chk{display:flex;gap:6px;align-items:center;font-weight:400}
+.chk input{width:auto}
+#st{max-width:860px;margin:8px auto;padding:0 16px;font-weight:700}
+#st.err{color:var(--red)}
+.vr{margin-top:8px;padding:6px 10px;border:1px solid var(--ink);border-radius:4px;background:#fffbe6;white-space:pre-wrap;font-size:16px}
+.vr:empty{display:none}
+.ex button{margin-top:8px;font-size:14px;padding:4px 10px}
+@media print{.ex button,.vr:empty{display:none}body{background:#fff;font-size:15px}header p,.panel,.bar,#st{display:none}.ex{break-inside:avoid;border:1px solid #999;border-right:5px solid #000}}
+</style>
+</head>
+<body>
+<header><h1>مولد التمارين وحلولها</h1><p>اكتب الدرس والمستوى، ثم ولّد تمارين جديدة بالذكاء الاصطناعي في أي مادة، مع حل مفصّل لكل تمرين.</p></header>
+
+<section class="panel">
+<div class="wide"><label for="aitopic">الدرس أو الموضوع</label><input id="aitopic" placeholder="مثال: الحركة المستقيمة المنتظمة، أو: الجملة الفعلية في النحو"></div>
+<div><label for="ailevel">المستوى الدراسي</label><input id="ailevel" placeholder="مثال: الثالثة ثانوي"></div>
+<div><label for="aidiff">الصعوبة</label><select id="aidiff"><option>سهل</option><option selected>متوسط</option><option>صعب</option></select></div>
+<div><label for="aicount">عدد التمارين</label><input id="aicount" type="number" min="1" max="10" value="4"></div>
+<div><label for="prov">مزوّد الذكاء الاصطناعي</label><select id="prov"><option value="gemini" selected>Google Gemini (له باقة مجانية)</option><option value="claude">Claude (مدفوع)</option></select></div>
+<div><label for="key">مفتاح API</label><input id="key" type="password" autocomplete="off" dir="ltr"></div>
+<div><label for="model">النموذج</label><input id="model" dir="ltr"></div>
+<div class="chk"><input type="checkbox" id="rem"><label for="rem" style="font-weight:400">احفظ المفتاح في هذا المتصفح</label></div>
+<div><button id="aigen">ولّد التمارين</button></div>
+<small class="wide">المفتاح يبقى في متصفحك ويُرسل إلى المزوّد الذي اخترته فقط (Google أو Anthropic). لا تنشر الصفحة وفيها مفتاحك. حلول الذكاء الاصطناعي قد تحتوي أخطاء، فراجعها أو استعمل زر «تحقّق من الحل».</small>
+</section>
+<div id="st" role="status"></div>
+<div class="bar">
+<button class="alt" id="tg">إظهار الحلول</button>
+<button class="alt" id="pr">طباعة</button>
+</div>
+<main id="out"><p class="empty">اكتب الدرس وأدخل مفتاح API، ثم اضغط «ولّد التمارين».</p></main>
+
+<script>
+const $=id=>document.getElementById(id);
+const out=$('out'),tg=$('tg');
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const MD={claude:['claude-sonnet-5-5','sk-ant-...'],gemini:['gemini-3.1-flash-lite','AIza...']};
+
+tg.onclick=()=>{const s=out.classList.toggle('show');tg.textContent=s?'إخفاء الحلول':'إظهار الحلول'};
+$('pr').onclick=()=>{out.classList.add('show');tg.textContent='إخفاء الحلول';window.print()};
+
+function loadKey(){const pv=$('prov').value;$('model').value=MD[pv][0];$('key').placeholder=MD[pv][1];$('key').value='';try{$('key').value=localStorage.getItem('aikey-'+pv)||''}catch(e){}$('rem').checked=!!$('key').value}
+$('prov').onchange=loadKey;loadKey();
+
+let aiList=[];
+function status(t,err){const s=$('st');s.textContent=t;s.className=err?'err':''}
+
+async function call(prompt,max){
+ const key=$('key').value.trim();
+ if(!key)throw new Error('أدخل مفتاح API أولًا.');
+ const pv=$('prov').value;
+ try{if($('rem').checked)localStorage.setItem('aikey-'+pv,key);else localStorage.removeItem('aikey-'+pv)}catch(e){}
+ if(pv=='gemini'){
+  const g=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent($('model').value.trim())+':generateContent',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{maxOutputTokens:max*2}})});
+  const gd=await g.json();
+  if(!g.ok)throw new Error((gd.error&&gd.error.message)||('خطأ '+g.status));
+  const cand=gd.candidates&&gd.candidates[0];
+  return ((cand&&cand.content&&cand.content.parts)||[]).map(p=>p.text||'').join('');
+ }
+ const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:$('model').value.trim(),max_tokens:max,messages:[{role:'user',content:prompt}]})});
+ const d=await res.json();
+ if(!res.ok)throw new Error((d.error&&d.error.message)||('خطأ '+res.status));
+ return d.content.map(c=>c.text||'').join('');
+}
+
+async function aiGen(){
+ const topic=$('aitopic').value.trim();
+ if(!topic){status('اكتب الدرس أو الموضوع أولًا.',1);$('aitopic').focus();return}
+ const cnt=Math.max(1,Math.min(10,+$('aicount').value||4));
+ const p='أنت أستاذ خبير. ولّد '+cnt+' تمارين متنوعة في الموضوع: «'+topic+'»'+($('ailevel').value.trim()?' للمستوى: '+$('ailevel').value.trim():'')+' بصعوبة '+$('aidiff').value+'. اكتب بالعربية الفصحى. لكل تمرين قدّم حلًا مفصلًا خطوة بخطوة ثم الجواب النهائي. استعمل نصًا عاديًا ورموز يونيكود (x² ، √ ، ÷ ، ×) دون LaTeX. أجب بمصفوفة JSON فقط دون أي نص آخر ودون علامات ```، بالشكل: [{"q":"نص التمرين","steps":["الخطوة 1","الخطوة 2"],"a":"الجواب النهائي"}]';
+ $('aigen').disabled=true;status('جارٍ التوليد... قد يستغرق دقيقة.');
+ try{
+  const t=(await call(p,4000)).replace(/```json|```/g,'');
+  const arr=JSON.parse(t.slice(t.indexOf('['),t.lastIndexOf(']')+1));
+  aiList=arr;
+  out.innerHTML=arr.map((e,i)=>'<article class="ex"><h3>التمرين '+(i+1)+'</h3><div class="q" dir="auto">'+esc(e.q).replace(/\n/g,'<br>')+'</div><div class="sol">'+(e.steps||[]).map(s=>'<div dir="auto">'+esc(s)+'</div>').join('')+'<div class="ans" dir="auto">الجواب: '+esc(e.a)+'</div></div><button class="alt" data-i="'+i+'">تحقّق من الحل</button><div class="vr" id="vr'+i+'"></div></article>').join('');
+  out.classList.remove('show');tg.textContent='إظهار الحلول';
+  out.querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>verify(+b.dataset.i,b));
+  status('تم التوليد. راجع الحلول قبل اعتمادها.');
+ }catch(e){status('تعذّر التوليد: '+e.message,1)}
+ $('aigen').disabled=false;
+}
+
+async function verify(i,b){
+ const e=aiList[i],box=$('vr'+i);b.disabled=true;box.textContent='جارٍ التحقق...';
+ try{box.textContent=await call('تحقّق بدقة من صحة هذا الحل. أعد حساب التمرين بنفسك ثم أجب بالعربية بإيجاز: ابدأ بكلمة «صحيح» أو «خطأ»، وإن كان خطأ فاذكر الحل الصحيح.\nالتمرين: '+e.q+'\nالحل: '+(e.steps||[]).join(' | ')+'\nالجواب: '+e.a,1000)}
+ catch(x){box.textContent='تعذّر التحقق: '+x.message}
+ b.disabled=false;
+}
+
+$('aigen').onclick=aiGen;
+$('aitopic').addEventListener('keydown',e=>{if(e.key==='Enter')aiGen()});
+</script>
+</body>
+</html>
